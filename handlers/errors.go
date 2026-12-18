@@ -1,8 +1,11 @@
 package handlers
 
 import (
+	"net/http"
 	"os"
 	"strings"
+
+	"github.com/google/uuid"
 )
 
 func redactProviderToken(message string) string {
@@ -12,4 +15,13 @@ func redactProviderToken(message string) string {
 		}
 	}
 	return message
+}
+
+func parseJobID(w http.ResponseWriter, r *http.Request) (string, bool) {
+	parsed, err := uuid.Parse(r.PathValue("job_id"))
+	if err != nil {
+		http.Error(w, "Invalid job ID", http.StatusBadRequest)
+		return "", false
+	}
+	return parsed.String(), true
 }

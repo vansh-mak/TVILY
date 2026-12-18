@@ -37,6 +37,28 @@ func GenerateThemeBackground(theme, pageDirection, outputPath string) error {
 	if utf8.RuneCountInString(theme) > 3000 {
 		return fmt.Errorf("magazine theme must be 3000 characters or fewer")
 	}
+	prompt := fmt.Sprintf(`Create a full-bleed portrait visual background for one page of a premium photo magazine.
+Overall magazine theme: %q.
+This page's planned background direction: %q.
+Use the page direction for this page while keeping its palette and atmosphere coherent with the overall magazine theme.
+Create only atmospheric background art: no words, letters, numbers, logos, frames, panels, or recognizable photographs.
+Keep the composition low contrast and uncluttered, with subtle texture and open areas so foreground photos remain clear.`, theme, pageDirection)
+	return generateBackground(prompt, outputPath)
+}
+
+// GenerateCollageBackground creates a background from the user's description.
+func GenerateCollageBackground(description, outputPath string) error {
+	description = strings.TrimSpace(description)
+	if description == "" || utf8.RuneCountInString(description) > 1000 {
+		return fmt.Errorf("background description must contain 1 to 1000 characters")
+	}
+	prompt := fmt.Sprintf(`Create a full-bleed portrait background image for a photo collage.
+User's desired background style: %q.
+Follow the requested colors, texture, mood and visual style. Make the background suitable behind overlapping photos. Keep it balanced and avoid distracting high contrast details. Do not include text, letters, logos, photo frames, panels or foreground photographs.`, description)
+	return generateBackground(prompt, outputPath)
+}
+
+func generateBackground(prompt, outputPath string) error {
 	token := strings.TrimSpace(os.Getenv("OPENROUTER_API_KEY"))
 	if token == "" {
 		return fmt.Errorf("OPENROUTER_API_KEY is not set")
@@ -48,13 +70,6 @@ func GenerateThemeBackground(theme, pageDirection, outputPath string) error {
 	if model == "" {
 		return fmt.Errorf("OPENROUTER_IMAGE_MODEL is not set")
 	}
-
-	prompt := fmt.Sprintf(`Create a full-bleed portrait visual background for one page of a premium photo magazine.
-Overall magazine theme: %q.
-This page's planned background direction: %q.
-Use the page direction for this page while keeping its palette and atmosphere coherent with the overall magazine theme.
-Create only atmospheric background art: no words, letters, numbers, logos, frames, panels, or recognizable photographs.
-Keep the composition low contrast and uncluttered, with subtle texture and open areas so foreground photos remain clear.`, theme, pageDirection)
 	body, err := json.Marshal(map[string]any{
 		"model": model, "prompt": prompt, "resolution": "1K", "aspect_ratio": "3:4", "output_format": "png", "n": 1,
 	})

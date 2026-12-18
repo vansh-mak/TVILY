@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/vansh-mak/tvily/ai"
+	"github.com/vansh-mak/tvily/magazine"
 	"github.com/vansh-mak/tvily/pdf"
 	"github.com/vansh-mak/tvily/renderer"
 )
@@ -30,17 +31,13 @@ func RenderPDFHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Could not read the saved magazine plan", http.StatusInternalServerError)
 		return
 	}
+	writingData, err := os.ReadFile(filepath.Join(tempDir, "page_writing.json"))
+	if err != nil {
+		http.Error(w, "Generate and review page writing before rendering the PDF", http.StatusConflict)
+		return
+	}
 	var writing []ai.PageWriting
-	if writingData, readErr := os.ReadFile(filepath.Join(tempDir, "page_writing.json")); readErr == nil {
-		if err := json.Unmarshal(writingData, &writing); err != nil {
-			http.Error(w, "Could not read the saved page writing", http.StatusInternalServerError)
-			return
-		}
-		if err := ai.ValidatePageWriting(writing, len(prepared.Plan.Pages)); err != nil {
-			http.Error(w, "Saved page writing is invalid: "+err.Error(), http.StatusBadRequest)
-			return
-		}
-	} else if !os.IsNotExist(readErr) {
+	if err := json.Unmarshal(writingData, &writing); err != nil {
 		http.Error(w, "Could not read saved page writing", http.StatusInternalServerError)
 		return
 	}
@@ -62,7 +59,7 @@ func rebuildJobPDF(jobID, tempDir string, prepared preparedMagazine, writing []a
 	photoIDs := make([]string, 0)
 	for _, file := range files {
 		name := file.Name()
-		if file.IsDir() || name == "output.png" || name == "output.pdf" || name == "theme_background.png" || name == "prepared_magazine.json" || name == "page_writing.json" || strings.HasPrefix(name, "page_") || strings.HasPrefix(name, "background_page_") {
+		if file.IsDir() || name == "output.png" || name == "output.pdf" || name == "theme_background.png" || name == "prepared_magazine.json" || strings.HasPrefix(name, "page_") || strings.HasPrefix(name, "background_page_") {
 			continue
 		}
 		photoPathByID[name] = filepath.Join(tempDir, name)
@@ -76,15 +73,22 @@ func rebuildJobPDF(jobID, tempDir string, prepared preparedMagazine, writing []a
 	for index, page := range prepared.Plan.Pages {
 		pagePhotoCounts[index] = len(page.PhotoIDs)
 	}
-	var availableLayouts []ai.PlannerLayout
+	availableLayouts := make(map[string]int)
 	for _, item := range catalog.Templates {
 		count, countErr := renderer.TemplatePhotoCount(catalog, item.ID)
 		if countErr == nil {
-			availableLayouts = append(availableLayouts, ai.PlannerLayout{ID: item.ID, Name: item.Name, PhotoCount: count})
+			availableLayouts[item.ID] = count
 		}
 	}
-	if err := ai.ValidateMagazinePlan(prepared.Plan, photoIDs, pagePhotoCounts, availableLayouts); err != nil {
+	if err := magazine.ValidatePlan(prepared.Plan, photoIDs, pagePhotoCounts, availableLayouts); err != nil {
 		return fmt.Errorf("validate saved page plan: %w", err)
+	}
+	writingContexts, err := ai.BuildWritingPageContexts(prepared.Plan, catalog)
+	if err != nil {
+		return fmt.Errorf("read writing area from selected layouts: %w", err)
+	}
+	if err := ai.ValidatePageWriting(writing, writingContexts); err != nil {
+		return fmt.Errorf("validate saved page writing: %w", err)
 	}
 	backgroundPaths := make([]string, len(prepared.Plan.Pages))
 	backgroundsByDirection := make(map[string]string)
@@ -110,11 +114,11 @@ func rebuildJobPDF(jobID, tempDir string, prepared preparedMagazine, writing []a
 		backgroundsByDirection[direction] = backgroundPath
 		backgroundPaths[index] = backgroundPath
 	}
-	writingByPage := make(map[int]ai.PageWriting, len(writing))
-	for _, page := range writing {
-		writingByPage[page.PageNumber] = page
-	}
 	pagePaths := make([]string, 0, len(prepared.Plan.Pages))
+	writingByPage := make(map[int]ai.PageWriting, len(writing))
+	for _, pageText := range writing {
+		writingByPage[pageText.PageNumber] = pageText
+	}
 	for index, page := range prepared.Plan.Pages {
 		pagePhotos := make([]string, 0, len(page.PhotoIDs))
 		for _, photoID := range page.PhotoIDs {
@@ -124,9 +128,9 @@ func rebuildJobPDF(jobID, tempDir string, prepared preparedMagazine, writing []a
 			}
 			pagePhotos = append(pagePhotos, path)
 		}
+		pagePath := filepath.Join(tempDir, fmt.Sprintf("page_%02d.png", index+1))
 		copy := writingByPage[page.PageNumber]
 		pageText := renderer.PageText{Heading: copy.Heading, Text: copy.Text}
-		pagePath := filepath.Join(tempDir, fmt.Sprintf("page_%02d.png", index+1))
 		if err := renderer.RenderTemplateAutoWithText(catalog, page.LayoutID, pagePhotos, pagePath, pageText, backgroundPaths[index]); err != nil {
 			return fmt.Errorf("render page %d: %w", index+1, err)
 		}

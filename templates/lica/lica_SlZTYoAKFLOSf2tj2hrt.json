@@ -1,0 +1,44 @@
+{
+  "id": "lica_SlZTYoAKFLOSf2tj2hrt",
+  "name": "LICA Composition SlZTYoAK",
+  "category": "lica",
+  "source": {
+    "dataset": "LICA",
+    "layout_id": "SlZTYoAKFLOSf2tj2hrt"
+  },
+  "canvas": {
+    "width": 1080,
+    "height": 1350,
+    "background": "#EAE6DE"
+  },
+  "slots": [
+    {
+      "id": "photo_1",
+      "role": "hero",
+      "x": 159,
+      "y": 35,
+      "width": 392,
+      "height": 1275,
+      "rotation": 0.0
+    },
+    {
+      "id": "photo_2",
+      "role": "supporting",
+      "x": 15,
+      "y": 35,
+      "width": 129,
+      "height": 1281,
+      "rotation": 0.0
+    },
+    {
+      "id": "photo_3",
+      "role": "supporting",
+      "x": 179,
+      "y": 135,
+      "width": 307,
+      "height": 1110,
+      "rotation": 0.0
+    }
+  ],
+  "text_areas": []
+}

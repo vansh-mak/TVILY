@@ -1,0 +1,53 @@
+{
+  "id": "lica_bDAeJyMib8R2jWWnIuAz",
+  "name": "LICA Composition bDAeJyMi",
+  "category": "lica",
+  "source": {
+    "dataset": "LICA",
+    "layout_id": "bDAeJyMib8R2jWWnIuAz"
+  },
+  "canvas": {
+    "width": 1080,
+    "height": 1350,
+    "background": "#EAE6DE"
+  },
+  "slots": [
+    {
+      "id": "photo_1",
+      "role": "hero",
+      "x": 149,
+      "y": 465,
+      "width": 474,
+      "height": 222,
+      "rotation": -0.0
+    },
+    {
+      "id": "photo_2",
+      "role": "supporting",
+      "x": 571,
+      "y": 466,
+      "width": 470,
+      "height": 220,
+      "rotation": -0.0
+    },
+    {
+      "id": "photo_3",
+      "role": "supporting",
+      "x": 405,
+      "y": 867,
+      "width": 474,
+      "height": 222,
+      "rotation": -0.0
+    },
+    {
+      "id": "photo_4",
+      "role": "supporting",
+      "x": 533,
+      "y": 777,
+      "width": 421,
+      "height": 222,
+      "rotation": -0.0
+    }
+  ],
+  "text_areas": []
+}

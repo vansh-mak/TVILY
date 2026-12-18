@@ -1,0 +1,35 @@
+{
+  "id": "lica_z934aQynDn4ltF2rgjSv",
+  "name": "LICA Composition z934aQyn",
+  "category": "lica",
+  "source": {
+    "dataset": "LICA",
+    "layout_id": "z934aQynDn4ltF2rgjSv"
+  },
+  "canvas": {
+    "width": 1080,
+    "height": 1350,
+    "background": "#EAE6DE"
+  },
+  "slots": [
+    {
+      "id": "photo_1",
+      "role": "hero",
+      "x": 0,
+      "y": 0,
+      "width": 1080,
+      "height": 1350,
+      "rotation": 0.0
+    },
+    {
+      "id": "photo_2",
+      "role": "supporting",
+      "x": 227,
+      "y": 127,
+      "width": 626,
+      "height": 623,
+      "rotation": 0.0
+    }
+  ],
+  "text_areas": []
+}

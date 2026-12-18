@@ -1,0 +1,71 @@
+{
+  "id": "lica_TZqtcStLiCMXToA12Ob6",
+  "name": "LICA Composition TZqtcStL",
+  "category": "lica",
+  "source": {
+    "dataset": "LICA",
+    "layout_id": "TZqtcStLiCMXToA12Ob6"
+  },
+  "canvas": {
+    "width": 1080,
+    "height": 1350,
+    "background": "#EAE6DE"
+  },
+  "slots": [
+    {
+      "id": "photo_1",
+      "role": "hero",
+      "x": 102,
+      "y": 246,
+      "width": 255,
+      "height": 377,
+      "rotation": -0.0
+    },
+    {
+      "id": "photo_2",
+      "role": "supporting",
+      "x": 376,
+      "y": 246,
+      "width": 255,
+      "height": 377,
+      "rotation": -0.0
+    },
+    {
+      "id": "photo_3",
+      "role": "supporting",
+      "x": 650,
+      "y": 246,
+      "width": 255,
+      "height": 377,
+      "rotation": -0.0
+    },
+    {
+      "id": "photo_4",
+      "role": "supporting",
+      "x": 102,
+      "y": 659,
+      "width": 255,
+      "height": 377,
+      "rotation": -0.0
+    },
+    {
+      "id": "photo_5",
+      "role": "supporting",
+      "x": 376,
+      "y": 659,
+      "width": 255,
+      "height": 377,
+      "rotation": -0.0
+    },
+    {
+      "id": "photo_6",
+      "role": "supporting",
+      "x": 650,
+      "y": 659,
+      "width": 255,
+      "height": 377,
+      "rotation": -0.0
+    }
+  ],
+  "text_areas": []
+}

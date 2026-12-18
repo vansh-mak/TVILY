@@ -1,0 +1,35 @@
+{
+  "id": "lica_Jwf7OKMkMLlxuKCMdzO8",
+  "name": "LICA Composition Jwf7OKMk",
+  "category": "lica",
+  "source": {
+    "dataset": "LICA",
+    "layout_id": "Jwf7OKMkMLlxuKCMdzO8"
+  },
+  "canvas": {
+    "width": 1080,
+    "height": 1350,
+    "background": "#EAE6DE"
+  },
+  "slots": [
+    {
+      "id": "photo_1",
+      "role": "hero",
+      "x": 0,
+      "y": 0,
+      "width": 540,
+      "height": 1080,
+      "rotation": -0.0
+    },
+    {
+      "id": "photo_2",
+      "role": "supporting",
+      "x": 466,
+      "y": 246,
+      "width": 506,
+      "height": 857,
+      "rotation": -0.0
+    }
+  ],
+  "text_areas": []
+}

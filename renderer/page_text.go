@@ -6,21 +6,20 @@ import (
 	"image/draw"
 	"strings"
 
+	"github.com/disintegration/imaging"
 	"golang.org/x/image/font"
 	"golang.org/x/image/font/basicfont"
 	"golang.org/x/image/math/fixed"
-
-	"github.com/disintegration/imaging"
 )
 
-func drawPageText(canvas *image.RGBA, pageText PageText) error {
-	bounds := canvas.Bounds()
-	bandTop := bounds.Min.Y + int(float64(bounds.Dy())*0.78)
-	band := image.Rect(bounds.Min.X, bandTop, bounds.Max.X, bounds.Max.Y)
+func drawPageText(canvas *image.RGBA, pageText PageText, area TextArea) {
+	band := image.Rect(area.X, area.Y, area.X+area.Width, area.Y+area.Height).Intersect(canvas.Bounds())
+	if band.Empty() {
+		return
+	}
 	draw.Draw(canvas, band, &image.Uniform{C: color.RGBA{R: 20, G: 28, B: 26, A: 242}}, image.Point{}, draw.Over)
 
-	const textScale = 2
-	textLayer := image.NewRGBA(image.Rect(0, 0, bounds.Dx()/textScale, band.Dy()/textScale))
+	textLayer := image.NewRGBA(image.Rect(0, 0, max(1, band.Dx()/2), max(1, band.Dy()/2)))
 	marginX := int(float64(textLayer.Bounds().Dx()) * 0.055)
 	maxTextWidth := int(float64(textLayer.Bounds().Dx()) * 0.89)
 	baseline := 24
@@ -36,30 +35,26 @@ func drawPageText(canvas *image.RGBA, pageText PageText) error {
 	}
 	if len(headingLines) > 0 {
 		baseline += 7
-	} else {
-		baseline += 4
 	}
 	bodyLines := wrapToWidth(face, strings.TrimSpace(pageText.Text), maxTextWidth)
-	maxBodyLines := 5
+	maxBodyLines := max(1, (textLayer.Bounds().Dy()-baseline-8)/17)
 	if len(bodyLines) > maxBodyLines {
 		bodyLines = bodyLines[:maxBodyLines]
 		bodyLines[maxBodyLines-1] = ellipsize(face, bodyLines[maxBodyLines-1], maxTextWidth)
 	}
-	lineHeight := 17
 	for _, line := range bodyLines {
 		if baseline > textLayer.Bounds().Max.Y-5 {
 			break
 		}
 		drawLine(textLayer, face, color.RGBA{R: 248, G: 246, B: 238, A: 255}, marginX, baseline, line)
-		baseline += lineHeight
+		baseline += 17
 	}
 	scaledText := imaging.Resize(textLayer, band.Dx(), band.Dy(), imaging.NearestNeighbor)
 	draw.Draw(canvas, band, scaledText, image.Point{}, draw.Over)
-	return nil
 }
 
-func drawLine(dst *image.RGBA, face font.Face, color color.Color, x, baseline int, text string) {
-	drawer := font.Drawer{Dst: dst, Src: image.NewUniform(color), Face: face, Dot: fixed.P(x, baseline)}
+func drawLine(dst *image.RGBA, face font.Face, textColor color.Color, x, baseline int, text string) {
+	drawer := font.Drawer{Dst: dst, Src: image.NewUniform(textColor), Face: face, Dot: fixed.P(x, baseline)}
 	drawer.DrawString(text)
 }
 
@@ -68,7 +63,6 @@ func wrapToWidth(face font.Face, text string, width int) []string {
 	for _, paragraph := range strings.Split(strings.TrimSpace(text), "\n") {
 		words := strings.Fields(paragraph)
 		if len(words) == 0 {
-			lines = append(lines, "")
 			continue
 		}
 		line := words[0]

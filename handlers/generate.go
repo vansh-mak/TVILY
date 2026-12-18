@@ -12,9 +12,14 @@ import (
 	"unicode/utf8"
 
 	"github.com/google/uuid"
-	"github.com/vansh-mak/tvily/ai"
+	"github.com/vansh-mak/tvily/magazine"
 	"github.com/vansh-mak/tvily/renderer"
 )
+
+type preparedMagazine struct {
+	TripContext string        `json:"trip_context"`
+	Plan        magazine.Plan `json:"plan"`
+}
 
 func GenerateHandler(w http.ResponseWriter, r *http.Request) {
 	jobID := r.PathValue("job_id")
@@ -42,7 +47,7 @@ func GenerateHandler(w http.ResponseWriter, r *http.Request) {
 	var photoPaths []string
 
 	for _, file := range files {
-		if file.IsDir() || file.Name() == "output.png" || file.Name() == "output.pdf" || file.Name() == "theme_background.png" || file.Name() == "prepared_magazine.json" || file.Name() == "page_writing.json" || strings.HasPrefix(file.Name(), "page_") || strings.HasPrefix(file.Name(), "background_page_") {
+		if file.IsDir() || file.Name() == "output.png" || file.Name() == "output.pdf" || file.Name() == "theme_background.png" || file.Name() == "prepared_magazine.json" || strings.HasPrefix(file.Name(), "page_") || strings.HasPrefix(file.Name(), "background_page_") {
 			continue
 		}
 
@@ -60,23 +65,19 @@ func GenerateHandler(w http.ResponseWriter, r *http.Request) {
 	if contextText == "" { // Keep compatibility with older clients.
 		contextText = strings.TrimSpace(r.URL.Query().Get("theme"))
 	}
-	if contextText == "" {
-		http.Error(w, "Enter trip context", http.StatusBadRequest)
-		return
-	}
 	if utf8.RuneCountInString(contextText) > 3000 {
 		http.Error(w, "Trip context must be 3000 characters or fewer", http.StatusBadRequest)
 		return
 	}
 
-	var plan ai.MagazinePlan
+	var plan magazine.Plan
 	requestedLayouts := r.URL.Query()["layout"]
 	if len(requestedLayouts) > 0 {
 		if len(requestedLayouts) > 20 {
 			http.Error(w, "Maximum 20 pages per PDF", http.StatusBadRequest)
 			return
 		}
-		plan = ai.MagazinePlan{Title: "TVILY Magazine", Style: "User-selected layouts", Pages: make([]ai.PlannedPage, 0, len(requestedLayouts))}
+		plan = magazine.Plan{Title: "TVILY Magazine", Style: "User-selected layouts", Pages: make([]magazine.Page, 0, len(requestedLayouts))}
 		photoOffset := 0
 		for pageIndex, layoutID := range requestedLayouts {
 			count, countErr := renderer.TemplatePhotoCount(catalog, layoutID)
@@ -92,7 +93,7 @@ func GenerateHandler(w http.ResponseWriter, r *http.Request) {
 			for _, photoPath := range photoPaths[photoOffset : photoOffset+count] {
 				ids = append(ids, filepath.Base(photoPath))
 			}
-			plan.Pages = append(plan.Pages, ai.PlannedPage{PageNumber: pageIndex + 1, LayoutID: layoutID, PhotoIDs: ids, BackgroundDirection: contextText, WritingDirection: "No page writing generated."})
+			plan.Pages = append(plan.Pages, magazine.Page{PageNumber: pageIndex + 1, LayoutID: layoutID, PhotoIDs: ids, BackgroundDirection: contextText})
 			photoOffset += count
 		}
 		if photoOffset != len(photoPaths) {
@@ -117,7 +118,7 @@ func GenerateHandler(w http.ResponseWriter, r *http.Request) {
 			}
 			layoutIDsByCount[count] = append(layoutIDsByCount[count], item.ID)
 		}
-		plan = ai.MagazinePlan{Title: "TVILY Magazine", Style: "Photo-led layouts", Pages: make([]ai.PlannedPage, 0, len(pagePhotoCounts))}
+		plan = magazine.Plan{Title: "TVILY Magazine", Style: "Photo-led layouts", Pages: make([]magazine.Page, 0, len(pagePhotoCounts))}
 		photoOffset := 0
 		layoutIndexes := make(map[int]int)
 		for pageIndex, count := range pagePhotoCounts {
@@ -132,9 +133,9 @@ func GenerateHandler(w http.ResponseWriter, r *http.Request) {
 			for _, photoPath := range photoPaths[photoOffset : photoOffset+count] {
 				ids = append(ids, filepath.Base(photoPath))
 			}
-			plan.Pages = append(plan.Pages, ai.PlannedPage{
+			plan.Pages = append(plan.Pages, magazine.Page{
 				PageNumber: pageIndex + 1, LayoutID: choices[layoutIndex], PhotoIDs: ids,
-				BackgroundDirection: contextText, WritingDirection: "No page writing generated.",
+				BackgroundDirection: contextText,
 			})
 			photoOffset += count
 		}
@@ -156,7 +157,7 @@ func GenerateHandler(w http.ResponseWriter, r *http.Request) {
 	// Planning is local and deterministic; only page backgrounds use a model.
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(struct {
-		Plan ai.MagazinePlan `json:"plan"`
+		Plan magazine.Plan `json:"plan"`
 	}{Plan: plan})
 }
 

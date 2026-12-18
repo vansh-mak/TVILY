@@ -1,0 +1,44 @@
+{
+  "id": "lica_DUshGixLZ65JSC09f66p",
+  "name": "LICA Composition DUshGixL",
+  "category": "lica",
+  "source": {
+    "dataset": "LICA",
+    "layout_id": "DUshGixLZ65JSC09f66p"
+  },
+  "canvas": {
+    "width": 1080,
+    "height": 1350,
+    "background": "#EAE6DE"
+  },
+  "slots": [
+    {
+      "id": "photo_1",
+      "role": "hero",
+      "x": 144,
+      "y": 180,
+      "width": 792,
+      "height": 990,
+      "rotation": 0.0
+    },
+    {
+      "id": "photo_2",
+      "role": "supporting",
+      "x": 224,
+      "y": 295,
+      "width": 432,
+      "height": 481,
+      "rotation": 0.0
+    },
+    {
+      "id": "photo_3",
+      "role": "supporting",
+      "x": 242,
+      "y": 291,
+      "width": 597,
+      "height": 664,
+      "rotation": -175.95
+    }
+  ],
+  "text_areas": []
+}

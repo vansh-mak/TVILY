@@ -20,7 +20,10 @@ func main() {
 
 	http.HandleFunc("/health", healthHandler)
 	http.HandleFunc("/upload", handlers.UploadHandler)
+	http.HandleFunc("GET /layouts", handlers.LayoutsHandler)
+	http.HandleFunc("POST /collage/{job_id}", handlers.CollageHandler)
 	http.HandleFunc("POST /generate/{job_id}", handlers.GenerateHandler)
+	http.HandleFunc("POST /writing/{job_id}", handlers.WritingHandler)
 	http.HandleFunc("POST /render/{job_id}", handlers.RenderPDFHandler)
 	web, err := fs.Sub(webFiles, "web")
 	if err != nil {

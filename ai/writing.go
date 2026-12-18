@@ -5,39 +5,106 @@ import (
 	"fmt"
 	"os"
 	"strings"
+	"unicode/utf8"
+
+	"github.com/vansh-mak/tvily/magazine"
+	"github.com/vansh-mak/tvily/renderer"
 )
 
 type PageWriting struct {
-	PageNumber int    `json:"page_number"`
-	Heading    string `json:"heading"`
-	Text       string `json:"text"`
+	PageNumber    int    `json:"page_number"`
+	Heading       string `json:"heading"`
+	Text          string `json:"text"`
+	MaxCharacters int    `json:"max_characters"`
 }
 
-func GeneratePageWriting(contextText, style string, plan MagazinePlan, analyses []PhotoAnalysis) ([]PageWriting, error) {
+type WritingPageContext struct {
+	PageNumber     int    `json:"page_number"`
+	LayoutID       string `json:"layout_id"`
+	LayoutName     string `json:"layout_name"`
+	PhotoCount     int    `json:"photo_count"`
+	CanvasWidth    int    `json:"canvas_width"`
+	CanvasHeight   int    `json:"canvas_height"`
+	TextAreaX      int    `json:"text_area_x"`
+	TextAreaY      int    `json:"text_area_y"`
+	TextAreaWidth  int    `json:"text_area_width"`
+	TextAreaHeight int    `json:"text_area_height"`
+	MaxCharacters  int    `json:"max_characters"`
+}
+
+func BuildWritingPageContexts(plan magazine.Plan, catalog renderer.TemplateCatalog) ([]WritingPageContext, error) {
+	contexts := make([]WritingPageContext, 0, len(plan.Pages))
+	for _, page := range plan.Pages {
+		info, err := catalog.GetTemplate(page.LayoutID)
+		if err != nil {
+			return nil, err
+		}
+		template, err := renderer.TemplateDefinition(catalog, page.LayoutID)
+		if err != nil {
+			return nil, err
+		}
+		area := renderer.TemplateTextArea(template)
+		limit := renderer.TextCharacterLimit(area)
+		if limit < 1 {
+			return nil, fmt.Errorf("layout %q does not leave enough room for page copy", page.LayoutID)
+		}
+		contexts = append(contexts, WritingPageContext{
+			PageNumber: page.PageNumber, LayoutID: page.LayoutID, LayoutName: info.Name,
+			PhotoCount: len(page.PhotoIDs), CanvasWidth: template.Canvas.Width, CanvasHeight: template.Canvas.Height,
+			TextAreaX: area.X, TextAreaY: area.Y, TextAreaWidth: area.Width, TextAreaHeight: area.Height,
+			MaxCharacters: limit,
+		})
+	}
+	return contexts, nil
+}
+
+func GeneratePageWriting(tripContext, style string, pages []WritingPageContext) ([]PageWriting, error) {
+	tripContext = strings.TrimSpace(tripContext)
+	if tripContext == "" {
+		return nil, fmt.Errorf("trip context is required")
+	}
+	if utf8.RuneCountInString(tripContext) > 3000 {
+		return nil, fmt.Errorf("trip context must be 3000 characters or fewer")
+	}
+	style = strings.ToLower(strings.TrimSpace(style))
+	switch style {
+	case "poem", "prose", "quote":
+	default:
+		return nil, fmt.Errorf("writing style must be poem, prose, or quote")
+	}
+	if len(pages) < 1 || len(pages) > 20 {
+		return nil, fmt.Errorf("writing must cover between 1 and 20 pages")
+	}
 	model := strings.TrimSpace(os.Getenv("OPENROUTER_TEXT_MODEL"))
 	if model == "" {
 		return nil, fmt.Errorf("OPENROUTER_TEXT_MODEL is not set")
 	}
-	style = strings.ToLower(strings.TrimSpace(style))
-	switch style {
-	case "caption", "prose", "poem":
-	default:
-		return nil, fmt.Errorf("writing style must be caption, prose, or poem")
+	pageJSON, err := json.Marshal(pages)
+	if err != nil {
+		return nil, fmt.Errorf("encode page layout details: %w", err)
 	}
-	input, err := json.Marshal(struct {
+	systemPrompt := `Write page copy for a travel photo magazine using only the trip context supplied by the user. Do not analyze or claim to see the photos. The selected layout metadata includes each page's reserved text area and character limit; stay within that limit so the copy fits. Keep headings to 60 characters or fewer so they fit on one line. Produce distinct, page-specific writing for every page in order. Return JSON only in this shape: {"pages":[{"page_number":1,"heading":"short optional heading","text":"page copy"}]}. Do not include markdown fences or commentary. Never invent specific events, locations, people, or quotes attributed to real people.`
+	styleInstruction := map[string]string{
+		"poem":  "Write a compact original poem, 2 to 4 short lines, matching the available space.",
+		"prose": "Write 1 to 2 concise, warm prose sentences matching the available space.",
+		"quote": "Write one original, simple quote-like line. Do not attribute it to a real person.",
+	}[style]
+	userPayload, err := json.Marshal(struct {
 		TripContext string          `json:"trip_context"`
 		Style       string          `json:"writing_style"`
-		Plan        MagazinePlan    `json:"layout_plan"`
-		Photos      []PhotoAnalysis `json:"photo_analyses"`
-	}{contextText, style, plan, analyses})
+		Instruction string          `json:"style_instruction"`
+		Pages       json.RawMessage `json:"pages"`
+	}{tripContext, style, styleInstruction, pageJSON})
 	if err != nil {
-		return nil, fmt.Errorf("encode writing input: %w", err)
+		return nil, fmt.Errorf("encode page writing request: %w", err)
 	}
-	prompt := fmt.Sprintf(`Write independent editorial copy for the already-planned magazine pages. Do not change page order, layout IDs, or photo assignments. Use only trip context and visible photo analysis; never invent events, places, or personal details. Return JSON only: {"pages":[{"page_number":1,"heading":"short optional heading","text":"page copy"}]}. Return exactly one writing record for every page number in the plan. Writing style: %s. Keep every page's text at or below 260 characters, and every heading at or below 100 characters. Captions must be one concise sentence; prose must be 2–3 short sentences; poems must be 2–4 brief lines. Count characters before returning and shorten any text that exceeds the limit. Avoid generic filler.`, style)
-	output, err := callOpenRouterChat(model, []chatMessage{
-		{Role: "system", Content: prompt},
-		{Role: "user", Content: string(input)},
-	}, 2400)
+	// Reasoning-capable models may use part of the completion budget before
+	// returning the visible JSON, so reserve substantially more output space.
+	maxTokens := min(16000, max(4000, len(pages)*1000))
+	output, err := callOpenRouterText(model, []chatMessage{
+		{Role: "system", Content: systemPrompt},
+		{Role: "user", Content: string(userPayload)},
+	}, maxTokens)
 	if err != nil {
 		return nil, fmt.Errorf("generate page writing: %w", err)
 	}
@@ -47,36 +114,33 @@ func GeneratePageWriting(contextText, style string, plan MagazinePlan, analyses 
 	if err := decodeModelJSON(output, &result); err != nil {
 		return nil, fmt.Errorf("parse page writing JSON: %w", err)
 	}
-	if err := ValidatePageWriting(result.Pages, len(plan.Pages)); err != nil {
+	if err := ValidatePageWriting(result.Pages, pages); err != nil {
 		return nil, err
+	}
+	for index := range result.Pages {
+		result.Pages[index].MaxCharacters = pages[index].MaxCharacters
 	}
 	return result.Pages, nil
 }
 
-func ValidatePageWriting(pages []PageWriting, expectedPages int) error {
-	if expectedPages < 1 || expectedPages > 20 {
-		return fmt.Errorf("writing must contain between 1 and 20 pages")
+func ValidatePageWriting(writing []PageWriting, layouts []WritingPageContext) error {
+	if len(writing) != len(layouts) {
+		return fmt.Errorf("writing contains %d pages; expected %d", len(writing), len(layouts))
 	}
-	if len(pages) != expectedPages {
-		return fmt.Errorf("writing contains %d pages; expected %d", len(pages), expectedPages)
-	}
-	seen := make(map[int]bool, expectedPages)
-	for index, page := range pages {
-		if page.PageNumber != index+1 || page.PageNumber < 1 || page.PageNumber > expectedPages || seen[page.PageNumber] {
-			return fmt.Errorf("writing contains an invalid or duplicate page number %d", page.PageNumber)
+	for index, page := range writing {
+		if page.PageNumber != layouts[index].PageNumber {
+			return fmt.Errorf("writing contains an invalid page number %d", page.PageNumber)
 		}
-		textLength := len([]rune(strings.TrimSpace(page.Text)))
-		headingLength := len([]rune(strings.TrimSpace(page.Heading)))
-		if textLength == 0 {
+		if strings.TrimSpace(page.Text) == "" {
 			return fmt.Errorf("writing for page %d is empty", page.PageNumber)
 		}
-		if textLength > 300 {
-			return fmt.Errorf("writing for page %d exceeds the 300-character limit (%d characters)", page.PageNumber, textLength)
+		textLength := utf8.RuneCountInString(strings.TrimSpace(page.Text))
+		if textLength > layouts[index].MaxCharacters {
+			return fmt.Errorf("writing for page %d exceeds its %d-character text area (%d characters)", page.PageNumber, layouts[index].MaxCharacters, textLength)
 		}
-		if headingLength > 120 {
-			return fmt.Errorf("heading for page %d exceeds the 120-character limit (%d characters)", page.PageNumber, headingLength)
+		if utf8.RuneCountInString(strings.TrimSpace(page.Heading)) > 60 {
+			return fmt.Errorf("heading for page %d exceeds 60 characters", page.PageNumber)
 		}
-		seen[page.PageNumber] = true
 	}
 	return nil
 }

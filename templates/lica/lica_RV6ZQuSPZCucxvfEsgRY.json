@@ -1,0 +1,44 @@
+{
+  "id": "lica_RV6ZQuSPZCucxvfEsgRY",
+  "name": "LICA Composition RV6ZQuSP",
+  "category": "lica",
+  "source": {
+    "dataset": "LICA",
+    "layout_id": "RV6ZQuSPZCucxvfEsgRY"
+  },
+  "canvas": {
+    "width": 1080,
+    "height": 1350,
+    "background": "#EAE6DE"
+  },
+  "slots": [
+    {
+      "id": "photo_1",
+      "role": "hero",
+      "x": 487,
+      "y": 294,
+      "width": 587,
+      "height": 871,
+      "rotation": -0.0
+    },
+    {
+      "id": "photo_2",
+      "role": "supporting",
+      "x": 70,
+      "y": 199,
+      "width": 376,
+      "height": 835,
+      "rotation": 0.0
+    },
+    {
+      "id": "photo_3",
+      "role": "supporting",
+      "x": 41,
+      "y": 78,
+      "width": 376,
+      "height": 835,
+      "rotation": 0.0
+    }
+  ],
+  "text_areas": []
+}

@@ -1,0 +1,62 @@
+{
+  "id": "lica_LbGURmfFN1YQShjq8yf6",
+  "name": "LICA Composition LbGURmfF",
+  "category": "lica",
+  "source": {
+    "dataset": "LICA",
+    "layout_id": "LbGURmfFN1YQShjq8yf6"
+  },
+  "canvas": {
+    "width": 1080,
+    "height": 1350,
+    "background": "#EAE6DE"
+  },
+  "slots": [
+    {
+      "id": "photo_1",
+      "role": "hero",
+      "x": 0,
+      "y": 0,
+      "width": 1080,
+      "height": 1350,
+      "rotation": -0.0
+    },
+    {
+      "id": "photo_2",
+      "role": "supporting",
+      "x": 108,
+      "y": 135,
+      "width": 453,
+      "height": 636,
+      "rotation": 0.0
+    },
+    {
+      "id": "photo_3",
+      "role": "supporting",
+      "x": 284,
+      "y": 661,
+      "width": 647,
+      "height": 522,
+      "rotation": 0.0
+    },
+    {
+      "id": "photo_4",
+      "role": "supporting",
+      "x": 287,
+      "y": 666,
+      "width": 620,
+      "height": 474,
+      "rotation": -0.0
+    },
+    {
+      "id": "photo_5",
+      "role": "supporting",
+      "x": 697,
+      "y": 265,
+      "width": 275,
+      "height": 477,
+      "rotation": 0.0
+    }
+  ],
+  "text_areas": []
+}

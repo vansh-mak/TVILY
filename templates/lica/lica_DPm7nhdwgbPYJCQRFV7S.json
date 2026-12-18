@@ -1,0 +1,44 @@
+{
+  "id": "lica_DPm7nhdwgbPYJCQRFV7S",
+  "name": "LICA Composition DPm7nhdw",
+  "category": "lica",
+  "source": {
+    "dataset": "LICA",
+    "layout_id": "DPm7nhdwgbPYJCQRFV7S"
+  },
+  "canvas": {
+    "width": 1080,
+    "height": 1350,
+    "background": "#EAE6DE"
+  },
+  "slots": [
+    {
+      "id": "photo_1",
+      "role": "supporting",
+      "x": 15,
+      "y": 35,
+      "width": 561,
+      "height": 360,
+      "rotation": 0.0
+    },
+    {
+      "id": "photo_2",
+      "role": "hero",
+      "x": 15,
+      "y": 422,
+      "width": 561,
+      "height": 891,
+      "rotation": 0.0
+    },
+    {
+      "id": "photo_3",
+      "role": "supporting",
+      "x": 122,
+      "y": 483,
+      "width": 347,
+      "height": 768,
+      "rotation": 0.0
+    }
+  ],
+  "text_areas": []
+}

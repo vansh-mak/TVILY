@@ -13,13 +13,15 @@ import (
 	"strconv"
 
 	"github.com/disintegration/imaging"
+	_ "golang.org/x/image/webp"
 )
 
 type Template struct {
-	ID     string `json:"id"`
-	Name   string `json:"name"`
-	Canvas Canvas `json:"canvas"`
-	Slots  []Slot `json:"slots"`
+	ID        string     `json:"id"`
+	Name      string     `json:"name"`
+	Canvas    Canvas     `json:"canvas"`
+	Slots     []Slot     `json:"slots"`
+	TextAreas []TextArea `json:"text_areas"`
 }
 
 type Canvas struct {
@@ -39,6 +41,13 @@ type Slot struct {
 	Padding  int     `json:"padding"`
 }
 
+type TextArea struct {
+	X      int `json:"x"`
+	Y      int `json:"y"`
+	Width  int `json:"width"`
+	Height int `json:"height"`
+}
+
 type PageText struct {
 	Heading string
 	Text    string
@@ -51,28 +60,14 @@ func Render(
 	outputPath string,
 	backgroundImagePath ...string,
 ) error {
-	return render(templatePath, photoPaths, assignments, outputPath, backgroundImagePath, nil)
+	return render(templatePath, photoPaths, assignments, outputPath, backgroundImagePath, nil, TextArea{})
 }
 
-func RenderWithText(
-	templatePath string,
-	photoPaths []string,
-	assignments map[string]int,
-	outputPath string,
-	pageText PageText,
-	backgroundImagePath ...string,
-) error {
-	return render(templatePath, photoPaths, assignments, outputPath, backgroundImagePath, &pageText)
+func RenderWithText(templatePath string, photoPaths []string, assignments map[string]int, outputPath string, pageText PageText, textArea TextArea, backgroundImagePath ...string) error {
+	return render(templatePath, photoPaths, assignments, outputPath, backgroundImagePath, &pageText, textArea)
 }
 
-func render(
-	templatePath string,
-	photoPaths []string,
-	assignments map[string]int,
-	outputPath string,
-	backgroundImagePath []string,
-	pageText *PageText,
-) error {
+func render(templatePath string, photoPaths []string, assignments map[string]int, outputPath string, backgroundImagePath []string, pageText *PageText, textArea TextArea) error {
 	// 1. Load template
 	templateData, err := os.ReadFile(templatePath)
 	if err != nil {
@@ -125,10 +120,9 @@ func render(
 	photoScale := 1.0
 	photoOffsetX, photoOffsetY := 0.0, 0.0
 	if pageText != nil {
-		photoRegionHeight := float64(template.Canvas.Height) * 0.78
-		photoScale = math.Min(1, photoRegionHeight/float64(template.Canvas.Height))
+		photoScale = math.Min(1, float64(textArea.Y)/float64(template.Canvas.Height))
 		photoOffsetX = (float64(template.Canvas.Width) - float64(template.Canvas.Width)*photoScale) / 2
-		photoOffsetY = (photoRegionHeight - float64(template.Canvas.Height)*photoScale) / 2
+		photoOffsetY = (float64(textArea.Y) - float64(template.Canvas.Height)*photoScale) / 2
 	}
 	for _, slot := range template.Slots {
 
@@ -158,26 +152,20 @@ func render(
 		if slot.Width <= 0 || slot.Height <= 0 {
 			return fmt.Errorf("invalid target dimensions for slot %s", slot.ID)
 		}
-		slotWidth := int(math.Round(float64(slot.Width) * photoScale))
-		slotHeight := int(math.Round(float64(slot.Height) * photoScale))
-		if slotWidth < 1 || slotHeight < 1 {
-			return fmt.Errorf("scaled target dimensions are invalid for slot %s", slot.ID)
-		}
-		placed := image.Image(imaging.Fit(photo, slotWidth, slotHeight, imaging.Lanczos))
+		slotWidth := max(1, int(math.Round(float64(slot.Width)*photoScale)))
+		slotHeight := max(1, int(math.Round(float64(slot.Height)*photoScale)))
+		placed := image.Image(imaging.Fill(photo, slotWidth, slotHeight, imaging.Center, imaging.Lanczos))
 		if slot.Rotation != 0 {
 			placed = imaging.Rotate(placed, slot.Rotation, color.Transparent)
 		}
-		placedX := int(math.Round(photoOffsetX + float64(slot.X)*photoScale))
-		placedY := int(math.Round(photoOffsetY + float64(slot.Y)*photoScale))
+		placedX := int(math.Round(photoOffsetX+float64(slot.X)*photoScale)) + (slotWidth-placed.Bounds().Dx())/2
+		placedY := int(math.Round(photoOffsetY+float64(slot.Y)*photoScale)) + (slotHeight-placed.Bounds().Dy())/2
 		placedRect := image.Rect(placedX, placedY, placedX+placed.Bounds().Dx(), placedY+placed.Bounds().Dy())
 		draw.Draw(canvas, placedRect, placed, placed.Bounds().Min, draw.Over)
 	}
 	if pageText != nil {
-		if err := drawPageText(canvas, *pageText); err != nil {
-			return err
-		}
+		drawPageText(canvas, *pageText, textArea)
 	}
-
 	// 5. Create output file
 	outputFile, err := os.Create(outputPath)
 	if err != nil {
@@ -258,16 +246,7 @@ func RenderTemplateAuto(
 	return Render(templatePath, photoPaths, assignments, outputPath, backgroundImagePath...)
 }
 
-// RenderTemplateAutoWithText fits the template composition into a reserved
-// photo area and places the approved page copy in an editorial footer band.
-func RenderTemplateAutoWithText(
-	catalog TemplateCatalog,
-	templateID string,
-	photoPaths []string,
-	outputPath string,
-	pageText PageText,
-	backgroundImagePath ...string,
-) error {
+func RenderTemplateAutoWithText(catalog TemplateCatalog, templateID string, photoPaths []string, outputPath string, pageText PageText, backgroundImagePath ...string) error {
 	template, templatePath, err := loadCatalogTemplate(catalog, templateID)
 	if err != nil {
 		return err
@@ -279,7 +258,7 @@ func RenderTemplateAutoWithText(
 	for index, slot := range template.Slots {
 		assignments[slot.ID] = index
 	}
-	return RenderWithText(templatePath, photoPaths, assignments, outputPath, pageText, backgroundImagePath...)
+	return RenderWithText(templatePath, photoPaths, assignments, outputPath, pageText, TemplateTextArea(template), backgroundImagePath...)
 }
 
 func TemplatePhotoCount(catalog TemplateCatalog, templateID string) (int, error) {
@@ -288,6 +267,48 @@ func TemplatePhotoCount(catalog TemplateCatalog, templateID string) (int, error)
 		return 0, err
 	}
 	return len(template.Slots), nil
+}
+
+func TemplateDefinition(catalog TemplateCatalog, templateID string) (Template, error) {
+	template, _, err := loadCatalogTemplate(catalog, templateID)
+	return template, err
+}
+
+// TemplateTextArea returns the largest declared text area, or reserves a
+// bottom strip when the template does not declare one.
+func TemplateTextArea(template Template) TextArea {
+	var selected TextArea
+	for _, area := range template.TextAreas {
+		if area.Width > 0 && area.Height > 0 && area.Width*area.Height > selected.Width*selected.Height {
+			selected = area
+		}
+	}
+	if selected.Width > 0 && selected.Height > 0 {
+		return selected
+	}
+	bandFraction := 0.16
+	switch len(template.Slots) {
+	case 0:
+		bandFraction = 0.20
+	case 1, 2, 3:
+		bandFraction = 0.26
+	case 4:
+		bandFraction = 0.22
+	case 5:
+		bandFraction = 0.18
+	}
+	y := int(math.Round(float64(template.Canvas.Height) * (1 - bandFraction)))
+	return TextArea{X: 0, Y: y, Width: template.Canvas.Width, Height: template.Canvas.Height - y}
+}
+
+func TextCharacterLimit(area TextArea) int {
+	charsPerLine := (area.Width / 2 * 89 / 100) / 7
+	lines := (area.Height/2 - 63) / 17
+	limit := charsPerLine * lines
+	if limit > 400 {
+		return 400
+	}
+	return limit
 }
 
 func loadCatalogTemplate(catalog TemplateCatalog, templateID string) (Template, string, error) {
