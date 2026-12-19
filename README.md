@@ -12,6 +12,12 @@ go run .
 
 Open [TVILY](http://localhost:8080). Choose 2 to 6 JPEG, PNG or WebP photos, select a layout, and describe the desired background. The browser shows the result and offers a PNG download. Photos are cropped centrally to fill their assigned rectangles. The upload limit is 50 MB in total.
 
+## Typography
+
+The active LICA layouts include `text_layers` with their own positions and styles. Choose a layout to edit its text fields. Blank fields hide those layers. TVILY maps source font weights and styles to its bundled fonts. The importer can refresh the metadata with `python tools/import_lica.py path/to/layouts --enrich-existing`.
+
+Add an optional title in the browser and choose its font style and color. Titles appear centered near the top of the collage. Templates can also define `text_layers` with `text`, `x`, `y`, `width`, `height`, `font`, `size`, `color`, `align`, `rotation` and `line_spacing`. Coordinates and sizes use canvas pixels, rotation uses counterclockwise degrees, and line spacing is a multiplier. Supported fonts are `regular`, `bold`, `italic` and `mono`. Text is drawn above the photos in layer order.
+
 ## Background generation
 
 Enter a description of the background's colors, texture and mood. TVILY sends it to OpenRouter's image endpoint and places the generated image behind the collage photos. Leave the description blank to use the layout's plain background. Image generation requires OpenRouter credits and a compatible image model.

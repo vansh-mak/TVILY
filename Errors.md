@@ -1,5 +1,9 @@
 # TVILY Error Log
 
+## Typography panic in `opentype.Face.Glyph`
+
+The original `golang.org/x/image` version had an unimplemented glyph renderer. Rendering a title caused an HTTP panic with `not implemented`. Upgraded `golang.org/x/image` to v0.38.0 and its text dependency to v0.35.0. The project builds successfully.
+
 This file records notable runtime and integration errors encountered during development, what they meant, and the fix or workaround. API keys and other secrets must never be written here.
 
 ## OpenRouter image generation: insufficient credits (HTTP 402)

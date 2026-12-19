@@ -17,11 +17,12 @@ import (
 )
 
 type Template struct {
-	ID        string     `json:"id"`
-	Name      string     `json:"name"`
-	Canvas    Canvas     `json:"canvas"`
-	Slots     []Slot     `json:"slots"`
-	TextAreas []TextArea `json:"text_areas"`
+	ID         string      `json:"id"`
+	Name       string      `json:"name"`
+	Canvas     Canvas      `json:"canvas"`
+	Slots      []Slot      `json:"slots"`
+	TextAreas  []TextArea  `json:"text_areas"`
+	TextLayers []TextLayer `json:"text_layers"`
 }
 
 type Canvas struct {
@@ -60,14 +61,14 @@ func Render(
 	outputPath string,
 	backgroundImagePath ...string,
 ) error {
-	return render(templatePath, photoPaths, assignments, outputPath, backgroundImagePath, nil, TextArea{})
+	return render(templatePath, photoPaths, assignments, outputPath, backgroundImagePath, nil, TextArea{}, nil, nil)
 }
 
 func RenderWithText(templatePath string, photoPaths []string, assignments map[string]int, outputPath string, pageText PageText, textArea TextArea, backgroundImagePath ...string) error {
-	return render(templatePath, photoPaths, assignments, outputPath, backgroundImagePath, &pageText, textArea)
+	return render(templatePath, photoPaths, assignments, outputPath, backgroundImagePath, &pageText, textArea, nil, nil)
 }
 
-func render(templatePath string, photoPaths []string, assignments map[string]int, outputPath string, backgroundImagePath []string, pageText *PageText, textArea TextArea) error {
+func render(templatePath string, photoPaths []string, assignments map[string]int, outputPath string, backgroundImagePath []string, pageText *PageText, textArea TextArea, extraLayers []TextLayer, textOverrides map[string]string) error {
 	// 1. Load template
 	templateData, err := os.ReadFile(templatePath)
 	if err != nil {
@@ -166,6 +167,19 @@ func render(templatePath string, photoPaths []string, assignments map[string]int
 	if pageText != nil {
 		drawPageText(canvas, *pageText, textArea)
 	}
+	for _, layer := range template.TextLayers {
+		if value, ok := textOverrides[layer.ID]; ok {
+			layer.Text = value
+		}
+		if err := drawTextLayer(canvas, layer); err != nil {
+			return fmt.Errorf("render text layer %q: %w", layer.ID, err)
+		}
+	}
+	for _, layer := range extraLayers {
+		if err := drawTextLayer(canvas, layer); err != nil {
+			return fmt.Errorf("render text layer %q: %w", layer.ID, err)
+		}
+	}
 	// 5. Create output file
 	outputFile, err := os.Create(outputPath)
 	if err != nil {
@@ -180,6 +194,22 @@ func render(templatePath string, photoPaths []string, assignments map[string]int
 	}
 
 	return nil
+}
+
+// RenderCollage renders a template with additional text above the photos.
+func RenderCollage(catalog TemplateCatalog, templateID string, photoPaths []string, outputPath string, layers []TextLayer, textOverrides map[string]string, backgroundImagePath ...string) error {
+	template, path, err := loadCatalogTemplate(catalog, templateID)
+	if err != nil {
+		return err
+	}
+	if len(photoPaths) != len(template.Slots) {
+		return fmt.Errorf("template %s requires %d photos", templateID, len(template.Slots))
+	}
+	assignments := make(map[string]int, len(template.Slots))
+	for index, slot := range template.Slots {
+		assignments[slot.ID] = index
+	}
+	return render(path, photoPaths, assignments, outputPath, backgroundImagePath, nil, TextArea{}, layers, textOverrides)
 }
 
 func parseHexColor(value string) (color.Color, error) {

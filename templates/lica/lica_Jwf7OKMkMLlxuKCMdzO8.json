@@ -31,5 +31,39 @@
       "rotation": -0.0
     }
   ],
-  "text_areas": []
+  "text_areas": [],
+  "text_layers": [
+    {
+      "id": "text_1",
+      "text": "",
+      "kind": "caption",
+      "max_characters": 150,
+      "x": 0,
+      "y": 1115,
+      "width": 1080,
+      "height": 235,
+      "font": "bold",
+      "size": 42,
+      "color": "#FFFFFF",
+      "align": "left",
+      "rotation": 0,
+      "line_spacing": 1.2
+    },
+    {
+      "id": "text_2",
+      "text": "",
+      "kind": "caption",
+      "max_characters": 150,
+      "x": 552,
+      "y": 0,
+      "width": 528,
+      "height": 234,
+      "font": "italic",
+      "size": 42,
+      "color": "#FFFFFF",
+      "align": "left",
+      "rotation": 0,
+      "line_spacing": 1.2
+    }
+  ]
 }

@@ -40,5 +40,55 @@
       "rotation": -0.0
     }
   ],
-  "text_areas": []
+  "text_areas": [],
+  "text_layers": [
+    {
+      "id": "text_1",
+      "text": "",
+      "kind": "caption",
+      "max_characters": 150,
+      "x": 0,
+      "y": 0,
+      "width": 231,
+      "height": 1350,
+      "font": "mono",
+      "size": 42,
+      "color": "#FFFFFF",
+      "align": "left",
+      "rotation": 0,
+      "line_spacing": 1.2
+    },
+    {
+      "id": "text_2",
+      "text": "",
+      "kind": "caption",
+      "max_characters": 150,
+      "x": 854,
+      "y": 0,
+      "width": 226,
+      "height": 1350,
+      "font": "regular",
+      "size": 42,
+      "color": "#FFFFFF",
+      "align": "left",
+      "rotation": 0,
+      "line_spacing": 1.2
+    },
+    {
+      "id": "text_3",
+      "text": "",
+      "kind": "caption",
+      "max_characters": 150,
+      "x": 231,
+      "y": 1106,
+      "width": 623,
+      "height": 244,
+      "font": "regular",
+      "size": 42,
+      "color": "#FFFFFF",
+      "align": "left",
+      "rotation": 0,
+      "line_spacing": 1.2
+    }
+  ]
 }

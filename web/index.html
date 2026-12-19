@@ -16,6 +16,11 @@
     section { background: #fffdf8; padding: 24px; border: 1px solid #ddd8cd; border-radius: 12px; }
     input, textarea { width: 100%; padding: 14px; border: 1px solid #ddd8cd; border-radius: 6px; font: inherit; }
     textarea { resize: vertical; min-height: 90px; }
+    select { width: 100%; padding: 12px; border: 1px solid #ddd8cd; border-radius: 6px; font: inherit; }
+    input[type=color] { height: 44px; padding: 4px; }
+    .type-controls { display: grid; grid-template-columns: 1fr 70px; gap: 12px; margin-top: 10px; }
+    .placement-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; }
+    input[type=range] { padding: 0; }
     .layouts { display: grid; grid-template-columns: repeat(auto-fill, minmax(105px, 1fr)); gap: 10px; max-height: 420px; overflow: auto; padding: 4px; }
     .layout { background: #fff; border: 2px solid #ddd8cd; border-radius: 6px; padding: 6px; cursor: pointer; color: #18241f; font: inherit; font-size: .75rem; text-align: left; }
     .layout[aria-pressed=true] { border-color: #bb4d32; background: #fff1e8; }
@@ -33,19 +38,39 @@
   <main>
     <header>TVILY</header>
     <h1>Photo collages</h1>
-    <p>Choose your photos and a composition, then create a collage.</p>
+    <p>Upload your photos and TVILY will choose a composition for you.</p>
     <div class="workspace">
       <section>
         <h2>1. Upload photos</h2>
         <p>Choose 2 to 6 JPEG, PNG or WebP photos. Photos are cropped to fill each frame.</p>
         <input id="photos" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple>
-        <h2 style="margin-top:24px">2. Choose a layout</h2>
-        <p id="hint">Choose photos to see matching layouts.</p>
+        <h2 style="margin-top:24px">2. Your layout</h2>
+        <p id="hint">Upload photos to receive a random compatible layout.</p>
         <div id="layouts" class="layouts"></div>
+        <button id="shuffle" type="button" disabled>Shuffle layout</button>
         <h2 style="margin-top:24px">3. Describe the background</h2>
         <label for="background">Background style</label>
         <p>Describe the colors, texture and mood you want. Leave blank for a plain background. Generating a background uses your OpenRouter image credits.</p>
         <textarea id="background" maxlength="1000" placeholder="Warm beige paper texture with subtle watercolor washes and soft terracotta accents"></textarea>
+        <h2 style="margin-top:24px">4. Edit layout text</h2>
+        <p>Each layout includes text positions and styles. Enter your own text in the fields below. Leave a field blank to hide it.</p>
+        <div id="layout-text"></div>
+        <details><summary>Add an optional extra title</summary>
+        <label for="title">Collage title</label>
+        <input id="title" type="text" maxlength="60" placeholder="A winter in Manali">
+        <div class="type-controls">
+          <div><label for="font">Font style</label><select id="font"><option value="regular">Regular</option><option value="bold">Bold</option><option value="italic">Italic</option><option value="mono">Monospace</option></select></div>
+          <div><label for="text-color">Color</label><input id="text-color" type="color" value="#ffffff"></div>
+        </div>
+        <p id="color-value">Text color #ffffff</p>
+        <label for="title-size">Title size <span id="size-value">56 px</span></label>
+        <input id="title-size" type="range" min="24" max="120" value="56">
+        <div class="placement-controls">
+          <div><label for="title-position">Vertical position</label><select id="title-position"><option value="top">Top</option><option value="middle">Middle</option><option value="bottom">Bottom</option></select></div>
+          <div><label for="title-align">Alignment</label><select id="title-align"><option value="center">Center</option><option value="left">Left</option><option value="right">Right</option></select></div>
+        </div>
+        <p>The title is drawn over the photos at the selected position.</p>
+        </details>
         <button id="generate" disabled>Create collage</button>
         <p id="status" role="status" aria-live="polite"></p>
       </section>
@@ -60,13 +85,45 @@
     const photos = document.querySelector('#photos');
     const layouts = document.querySelector('#layouts');
     const hint = document.querySelector('#hint');
+    const shuffle = document.querySelector('#shuffle');
     const status = document.querySelector('#status');
     const generate = document.querySelector('#generate');
     const preview = document.querySelector('#preview');
     const download = document.querySelector('#download');
     const background = document.querySelector('#background');
-    let catalog = [], selected = '', imageURL = '';
+    const title = document.querySelector('#title');
+    const font = document.querySelector('#font');
+    const textColor = document.querySelector('#text-color');
+    const titleSize = document.querySelector('#title-size');
+    const titlePosition = document.querySelector('#title-position');
+    const titleAlign = document.querySelector('#title-align');
+    titleSize.addEventListener('input', () => {
+      document.querySelector('#size-value').textContent = `${titleSize.value} px`;
+    });
+    textColor.addEventListener('input', () => {
+      document.querySelector('#color-value').textContent = `Text color ${textColor.value}`;
+    });
+    let catalog = [], selected = '', imageURL = '', textOverrides = {};
     const ns = 'http://www.w3.org/2000/svg';
+
+    function selectLayoutText(layout) {
+      textOverrides = {};
+      const container = document.querySelector('#layout-text');
+      container.replaceChildren();
+      const layers = layout?.text_layers || [];
+      if (!layers.length) { container.textContent = 'This layout has no text positions.'; return; }
+      layers.forEach((layer, index) => {
+        const label = document.createElement('label');
+        const field = document.createElement('textarea');
+        field.id = `layer-${index}`; field.maxLength = layer.max_characters || 150;
+        label.htmlFor = field.id;
+        label.textContent = `${layer.kind === 'heading' ? 'Heading' : 'Caption or prose'} ${index + 1} · ${field.maxLength} characters maximum`;
+        field.placeholder = layer.kind === 'heading' ? '1–2 words' : 'Enter a caption or short prose';
+        textOverrides[layer.id] = '';
+        field.addEventListener('input', () => { textOverrides[layer.id] = field.value; download.hidden = true; });
+        container.append(label, field);
+      });
+    }
 
     function diagram(layout) {
       const svg = document.createElementNS(ns, 'svg');
@@ -84,27 +141,30 @@
       return svg;
     }
 
+    function chooseRandomLayout() {
+      const options = catalog.filter(layout => layout.photo_count === photos.files.length);
+      if (!options.length) return;
+      const alternatives = options.filter(layout => layout.id !== selected);
+      const choices = alternatives.length ? alternatives : options;
+      const layout = choices[Math.floor(Math.random() * choices.length)];
+      selected = layout.id;
+      layouts.replaceChildren(diagram(layout));
+      layouts.firstChild.style.width = '140px';
+      hint.textContent = `Selected ${layout.name}`;
+      selectLayoutText(layout);
+      generate.disabled = false;
+      shuffle.disabled = options.length < 2;
+      download.hidden = true;
+    }
+
     function update() {
-      layouts.replaceChildren(); selected = ''; generate.disabled = true;
+      layouts.replaceChildren(); selected = ''; generate.disabled = true; shuffle.disabled = true;
       download.hidden = true; status.textContent = '';
       const count = photos.files.length;
-      if (count < 2 || count > 6) { hint.textContent = 'Choose 2 to 6 photos to see matching layouts.'; return; }
+      if (count < 2 || count > 6) { hint.textContent = 'Choose 2 to 6 photos for a compatible layout.'; return; }
       const options = catalog.filter(layout => layout.photo_count === count);
-      hint.textContent = options.length ? `${options.length} layouts for ${count} photos.` : 'No matching layouts available.';
-      options.forEach((layout, index) => {
-        const button = document.createElement('button');
-        button.type = 'button'; button.className = 'layout';
-        button.setAttribute('aria-pressed', String(index === 0));
-        button.append(diagram(layout), document.createTextNode(layout.name));
-        if (index === 0) selected = layout.id;
-        button.addEventListener('click', () => {
-          selected = layout.id;
-          for (const item of layouts.children) item.setAttribute('aria-pressed', String(item === button));
-          download.hidden = true;
-        });
-        layouts.append(button);
-      });
-      generate.disabled = !selected;
+      if (!options.length) { hint.textContent = 'No matching layouts available.'; return; }
+      chooseRandomLayout();
     }
 
     fetch('/layouts').then(response => {
@@ -112,6 +172,7 @@
       return response.json();
     }).then(data => { catalog = data; update(); }).catch(error => { hint.textContent = error.message; });
     photos.addEventListener('change', update);
+    shuffle.addEventListener('click', chooseRandomLayout);
     generate.addEventListener('click', async () => {
       if (!selected) return;
       generate.disabled = true; status.textContent = background.value.trim() ? 'Generating your background and collage…' : 'Creating your collage…';
@@ -124,7 +185,7 @@
         if (!upload.ok) throw new Error((await upload.text()).trim());
         const {job_id} = await upload.json();
         const result = await fetch(`/collage/${encodeURIComponent(job_id)}`, {
-          method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({layout_id: layoutID, background_description: backgroundDescription})
+          method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({layout_id: layoutID, background_description: backgroundDescription, text_overrides: textOverrides, title: title.value.trim(), font: font.value, text_color: textColor.value, title_size: Number(titleSize.value), title_position: titlePosition.value, title_align: titleAlign.value})
         });
         if (!result.ok) throw new Error((await result.text()).trim());
         const blob = await result.blob();

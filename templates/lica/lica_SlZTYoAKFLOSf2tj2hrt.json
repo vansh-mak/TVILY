@@ -40,5 +40,23 @@
       "rotation": 0.0
     }
   ],
-  "text_areas": []
+  "text_areas": [],
+  "text_layers": [
+    {
+      "id": "text_1",
+      "text": "",
+      "kind": "caption",
+      "max_characters": 150,
+      "x": 563,
+      "y": 0,
+      "width": 517,
+      "height": 1350,
+      "font": "bold",
+      "size": 42,
+      "color": "#FFFFFF",
+      "align": "left",
+      "rotation": 0,
+      "line_spacing": 1.2
+    }
+  ]
 }

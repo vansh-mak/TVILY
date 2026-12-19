@@ -67,5 +67,71 @@
       "rotation": 0.0
     }
   ],
-  "text_areas": []
+  "text_areas": [],
+  "text_layers": [
+    {
+      "id": "text_1",
+      "text": "",
+      "kind": "heading",
+      "max_characters": 20,
+      "x": 0,
+      "y": 0,
+      "width": 1080,
+      "height": 134,
+      "font": "italic",
+      "size": 87,
+      "color": "#FFFFFF",
+      "align": "center",
+      "rotation": 0,
+      "line_spacing": 1.2
+    },
+    {
+      "id": "text_2",
+      "text": "",
+      "kind": "heading",
+      "max_characters": 20,
+      "x": 560,
+      "y": 1009,
+      "width": 520,
+      "height": 150,
+      "font": "italic",
+      "size": 97,
+      "color": "#FFFFFF",
+      "align": "center",
+      "rotation": 0,
+      "line_spacing": 1.2
+    },
+    {
+      "id": "text_3",
+      "text": "",
+      "kind": "heading",
+      "max_characters": 20,
+      "x": 0,
+      "y": 1295,
+      "width": 1080,
+      "height": 55,
+      "font": "mono",
+      "size": 35,
+      "color": "#FFFFFF",
+      "align": "center",
+      "rotation": 0,
+      "line_spacing": 1.2
+    },
+    {
+      "id": "text_4",
+      "text": "",
+      "kind": "heading",
+      "max_characters": 20,
+      "x": 0,
+      "y": 134,
+      "width": 151,
+      "height": 189,
+      "font": "regular",
+      "size": 100,
+      "color": "#FFFFFF",
+      "align": "center",
+      "rotation": 0,
+      "line_spacing": 1.2
+    }
+  ]
 }

@@ -9,11 +9,12 @@ import (
 )
 
 type layoutOption struct {
-	ID         string          `json:"id"`
-	Name       string          `json:"name"`
-	PhotoCount int             `json:"photo_count"`
-	Canvas     renderer.Canvas `json:"canvas"`
-	Slots      []renderer.Slot `json:"slots"`
+	ID         string               `json:"id"`
+	Name       string               `json:"name"`
+	PhotoCount int                  `json:"photo_count"`
+	Canvas     renderer.Canvas      `json:"canvas"`
+	Slots      []renderer.Slot      `json:"slots"`
+	TextLayers []renderer.TextLayer `json:"text_layers"`
 }
 
 func LayoutsHandler(w http.ResponseWriter, r *http.Request) {
@@ -28,7 +29,7 @@ func LayoutsHandler(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			continue
 		}
-		layouts = append(layouts, layoutOption{ID: template.ID, Name: template.Name, PhotoCount: len(definition.Slots), Canvas: definition.Canvas, Slots: definition.Slots})
+		layouts = append(layouts, layoutOption{ID: template.ID, Name: template.Name, PhotoCount: len(definition.Slots), Canvas: definition.Canvas, Slots: definition.Slots, TextLayers: definition.TextLayers})
 	}
 	sort.SliceStable(layouts, func(i, j int) bool {
 		if layouts[i].PhotoCount == layouts[j].PhotoCount {

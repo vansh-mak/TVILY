@@ -12,6 +12,14 @@ This is a short record of major product and architecture decisions. It is not in
 
 ## Rendering and templates
 
+- Text fitting measures the selected font and wrapped lines to find the largest size that fits with a 5% inset. Headings stay on one line and are capped at 100 px. Text that cannot fit at 8 px returns an error.
+- The browser randomly assigns a layout matching the uploaded photo count. Users can shuffle to receive a different compatible layout, and text fields follow the assigned layout.
+- The collage importer finds continuous free rectangles around photos. Small areas are headings with up to 20 characters and two words, rendered up to 100 px. Larger areas are single caption or prose boxes with a 150-character limit. The renderer fits text using the selected font's measurements. Full-bleed layouts may have no free text area.
+- Each of the 40 active LICA templates now includes its own `text_layers` alongside photo slots. The importer converts LICA text positions, dimensions, size, color, alignment, rotation and line spacing. Font names are retained as source metadata and mapped to TVILY's bundled font styles.
+- Selecting a layout shows its editable text fields. Text is placed using that layout's coordinates, and blank fields hide the corresponding layer. An extra custom title remains available.
+- The importer assigns repeatable varied font styles, alignment and rotation, and estimates text size for available rectangles. It reserves space for rotated text and previously placed layers. The renderer uses the saved positions. Full-bleed layouts can still place text over photos when no free rectangle exists.
+- Collages support JSON `text_layers` with font, size, color, position, dimensions, alignment, rotation and line spacing. The browser can add an optional title using the bundled font styles.
+- The collage title controls include font style, color, size from 24 to 120 pixels, vertical placement at the top, middle or bottom, and left, center or right alignment. Titles are drawn above the photos and can overlap them.
 - Templates are grouped into family subfolders and define deterministic photo composition geometry.
 - Photos fill their target slots using a centered crop that preserves their aspect ratio. The canvas may have a background.
 - The active catalog uses 40 adapted LICA compositions, balanced across 2–6 photos. The original TVILY templates remain in the repository. LICA attribution and conversion details are in `templates/lica/ATTRIBUTION.md`.
