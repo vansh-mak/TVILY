@@ -4,6 +4,9 @@ This is a short record of major product and architecture decisions. It is not in
 
 ## Product direction
 
+- TVILY V1 now connects OpenRouter text generation to collage typography. Users provide context and choose prose, poem, or quote, then can edit the generated text in each layout area.
+- The server reads the `PORT` environment variable for cloud hosting and defaults to 8080 locally. Render is the first hosting target; Oracle Cloud is planned for later learning.
+
 - **Current focus: photo collage generation.** Prioritize uploading photos, selecting compositions, and rendering collages with good photo placement and backgrounds.
 - Magazine features such as trip context, generated writing, and magazine page workflows are deferred until later.
 - TVILY's existing magazine PDF workflow remains part of the project history; the focus change sets the priority for upcoming work.

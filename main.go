@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io/fs"
 	"net/http"
+	"os"
 
 	"github.com/joho/godotenv"
 	"github.com/vansh-mak/tvily/handlers"
@@ -22,6 +23,7 @@ func main() {
 	http.HandleFunc("/upload", handlers.UploadHandler)
 	http.HandleFunc("GET /layouts", handlers.LayoutsHandler)
 	http.HandleFunc("POST /collage/{job_id}", handlers.CollageHandler)
+	http.HandleFunc("POST /collage-text", handlers.CollageTextHandler)
 	http.HandleFunc("POST /generate/{job_id}", handlers.GenerateHandler)
 	http.HandleFunc("POST /writing/{job_id}", handlers.WritingHandler)
 	http.HandleFunc("POST /render/{job_id}", handlers.RenderPDFHandler)
@@ -32,9 +34,13 @@ func main() {
 	}
 	http.Handle("/", http.FileServer(http.FS(web)))
 
-	fmt.Println("TVILY server running on http://localhost:8080")
+	port := os.Getenv("PORT")
+	if port == "" {
+		port = "8080"
+	}
+	fmt.Printf("TVILY server listening on port %s\n", port)
 
-	err = http.ListenAndServe(":8080", nil)
+	err = http.ListenAndServe(":"+port, nil)
 	if err != nil {
 		fmt.Println("Server error:", err)
 	}

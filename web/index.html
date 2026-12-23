@@ -52,8 +52,14 @@
         <label for="background">Background style</label>
         <p>Describe the colors, texture and mood you want. Leave blank for a plain background. Generating a background uses your OpenRouter image credits.</p>
         <textarea id="background" maxlength="1000" placeholder="Warm beige paper texture with subtle watercolor washes and soft terracotta accents"></textarea>
-        <h2 style="margin-top:24px">4. Edit layout text</h2>
-        <p>Each layout includes text positions and styles. Enter your own text in the fields below. Leave a field blank to hide it.</p>
+        <h2 style="margin-top:24px">4. Layout text</h2>
+        <label for="context">Collage context</label>
+        <textarea id="context" maxlength="3000" placeholder="Describe the trip, memories and mood you want to capture"></textarea>
+        <label for="writing-style">Writing style</label>
+        <select id="writing-style"><option value="prose">Prose</option><option value="poem">Poem</option><option value="quote">Quote</option></select>
+        <button id="generate-text" type="button" disabled>Generate text with AI</button>
+        <p id="text-status" role="status" aria-live="polite"></p>
+        <p>Review or edit the generated text below. Leave a field blank to hide it.</p>
         <div id="layout-text"></div>
         <details><summary>Add an optional extra title</summary>
         <label for="title">Collage title</label>
@@ -152,6 +158,7 @@
       layouts.firstChild.style.width = '140px';
       hint.textContent = `Selected ${layout.name}`;
       selectLayoutText(layout);
+      document.querySelector('#generate-text').disabled = !(layout.text_layers || []).length;
       generate.disabled = false;
       shuffle.disabled = options.length < 2;
       download.hidden = true;
@@ -159,6 +166,9 @@
 
     function update() {
       layouts.replaceChildren(); selected = ''; generate.disabled = true; shuffle.disabled = true;
+      document.querySelector('#generate-text').disabled = true;
+      document.querySelector('#text-status').textContent = '';
+      selectLayoutText(null);
       download.hidden = true; status.textContent = '';
       const count = photos.files.length;
       if (count < 2 || count > 6) { hint.textContent = 'Choose 2 to 6 photos for a compatible layout.'; return; }
@@ -173,6 +183,27 @@
     }).then(data => { catalog = data; update(); }).catch(error => { hint.textContent = error.message; });
     photos.addEventListener('change', update);
     shuffle.addEventListener('click', chooseRandomLayout);
+    const generateText = document.querySelector('#generate-text');
+    generateText.addEventListener('click', async () => {
+      const context = document.querySelector('#context').value.trim();
+      const message = document.querySelector('#text-status');
+      if (!selected || !context) { message.textContent = 'Describe the collage first.'; return; }
+      const layoutID = selected;
+      generateText.disabled = true; message.textContent = 'Generating text…';
+      try {
+        const response = await fetch('/collage-text', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({layout_id: layoutID, context, style: document.querySelector('#writing-style').value})});
+        if (!response.ok) throw new Error((await response.text()).trim());
+        const texts = await response.json();
+        if (selected !== layoutID) { message.textContent = 'Layout changed. Generate text again for the new layout.'; return; }
+        const layers = catalog.find(item => item.id === layoutID)?.text_layers || [];
+        layers.forEach((layer, index) => {
+          const field = document.querySelector(`#layer-${index}`);
+          if (field && texts[layer.id]) { field.value = texts[layer.id]; textOverrides[layer.id] = field.value; }
+        });
+        download.hidden = true; message.textContent = 'Text generated. You can edit it before creating the collage.';
+      } catch (error) { message.textContent = error.message; }
+      finally { generateText.disabled = !selected || !(catalog.find(item => item.id === selected)?.text_layers || []).length; }
+    });
     generate.addEventListener('click', async () => {
       if (!selected) return;
       generate.disabled = true; status.textContent = background.value.trim() ? 'Generating your background and collage…' : 'Creating your collage…';
