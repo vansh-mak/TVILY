@@ -4,15 +4,7 @@ TVILY creates photo collages from uploaded images and structured layouts adapted
 
 Try [TVILY live](https://tvily.onrender.com).
 
-## Run locally
-
-From the project root, using Go 1.26.5 or later
-
-```powershell
-go run .
-```
-
-Open [TVILY locally](http://localhost:8080). Choose 2 to 6 JPEG, PNG or WebP photos, select a layout, and describe the desired background. The browser shows the result and offers a PNG download. Photos are cropped centrally to fill their assigned rectangles. The upload limit is 50 MB in total.
+Choose 2 to 6 JPEG, PNG or WebP photos, select a layout, and describe the desired background. The browser shows the result and offers a PNG download. Photos are cropped centrally to fill their assigned rectangles. The upload limit is 50 MB in total.
 
 ## Typography
 
